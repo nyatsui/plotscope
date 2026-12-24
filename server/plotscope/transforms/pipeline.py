@@ -566,6 +566,8 @@ def _apply_step(
             "n_components": n_components,
             "random_state": random_state,
             "device": str(step.get("device", "auto")),
+            # Default to single-threaded CPU inside threaded API servers to avoid OpenMP/FAISS SIGSEGV on macOS
+            "n_jobs": int(step["n_jobs"]) if step.get("n_jobs") is not None else 1,
         }
         if step.get("perplexity") is not None:
             am_kwargs["perplexity"] = max(2.0, min(float(step["perplexity"]), max(2.0, (n_samples - 1) / 3.0)))

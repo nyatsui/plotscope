@@ -71,6 +71,20 @@ def test_csv_tsv_units_missing_and_sample_ids(tmp_path: Path):
     assert ct.format == "tsv"
     assert ct.row_count == 2
 
+    # Commented header + metadata comment line (e.g. EuRoC / INSLIB IMU CSV)
+    imu_f = tmp_path / "imu_commented.csv"
+    imu_f.write_text(
+        "# t_us, gyr_frd_x [rad/s], gyr_frd_y [rad/s], acc_frd_z [m/s^2]\n"
+        "# block-averaged from 798 Hz by 4\n"
+        "3228083972,0.003,0.001,-9.84\n"
+        "3228088972,0.004,0.002,-9.81\n"
+    )
+    ci = reg.resolve(imu_f).load(imu_f)
+    assert ci.row_count == 2
+    assert ci.timestamp_col == "t_us"
+    assert "t_us" in ci.numeric_columns()
+    assert ci.units == {"gyr_frd_x": "rad/s", "gyr_frd_y": "rad/s", "acc_frd_z": "m/s^2"}
+
 
 def test_json_and_jsonl_adapters(tmp_path: Path):
     reg = build_default_registry()

@@ -16,12 +16,33 @@ TIMESTAMP_NAMES = {
     "time",
     "t",
     "ts",
+    "t_s",
+    "t_sec",
+    "t_ms",
+    "t_us",
+    "t_ns",
     "time_s",
     "time_sec",
     "time_ms",
+    "time_us",
+    "time_ns",
     "wall_time",
+    "gps_time",
+    "imu_time",
+    "stamp",
+    "sec",
+    "seconds",
     "datetime",
 }
+
+
+def _is_timestamp_name(col: str) -> bool:
+    low = col.strip().lower()
+    if low in TIMESTAMP_NAMES:
+        return True
+    if low.endswith("_time") or low.endswith("_ts") or low.endswith("_stamp") or low.startswith("time_"):
+        return True
+    return False
 
 
 def parse_column_unit(raw_name: str) -> tuple[str, str | None]:
@@ -99,7 +120,7 @@ class DatasetContent:
 
     def _detect_timestamp_col(self) -> str | None:
         for col in self.columns:
-            if col.lower() in TIMESTAMP_NAMES:
+            if _is_timestamp_name(col):
                 arr = self.columns[col]
                 if np.issubdtype(arr.dtype, np.number):
                     return col

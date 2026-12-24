@@ -126,13 +126,35 @@ def suggest_plots(entry: DatasetEntry) -> dict[str, Any]:
             )
 
     # Wide tabular feature datasets (e.g. MNIST CSV / tabular feature sets with >=6 numeric feature cols)
+    # Never outrank time-series/sensor plots when a timestamp or IMU/sensor channels are present,
+    # and keep heavy nonlinear embeddings below fast plots on very large tables (>10k rows).
+    sensor_tokens = ("acc", "gyr", "gyro", "mag", "imu", "vel", "pos", "quat", "rpy", "euler", "temp")
+    looks_like_sensor_ts = bool(c.timestamp_col) or any(
+        any(tok in col.lower() for tok in sensor_tokens) for col in num_cols
+    )
     tabular_feat_cols = [
         col for col in num_cols
         if col != c.timestamp_col and col != color_col_default
         and col.lower() not in ("index", "id", "_sample_id", "label", "digit", "class", "seed", "epoch", "step")
     ]
     if not c.arrays and len(tabular_feat_cols) >= 6 and c.row_count >= 10:
-        _add_embedding_candidates("numeric features", tabular_feat_cols, len(tabular_feat_cols), 0.86)
+        if looks_like_sensor_ts or c.row_count > 10_000:
+            # Offer PCA only as a secondary fast option; avoid auto-running heavy nonlinear embeddings on 100k+ sensor rows
+            _add(
+                title=f"PCA Projection of numeric features ({len(tabular_feat_cols)}D -> 2D)",
+                plot_type="embedding",
+                confidence=0.62,
+                reason=f"Detected {len(tabular_feat_cols)} numeric columns ({c.row_count} rows). Offering fast PCA as an optional view without modifying raw data.",
+                spec={
+                    "transform": {"type": "pca", "columns": tabular_feat_cols, "n_components": 2, "random_state": 42},
+                    "x": "pca_0",
+                    "y": "pca_1",
+                    "color": color_col_default,
+                    "interaction": {"dragmode": "lasso"},
+                },
+            )
+        else:
+            _add_embedding_candidates("numeric features", tabular_feat_cols, len(tabular_feat_cols), 0.86)
 
     # 2. Training / Learning curve (epoch/step + loss/metric)
     step_col = next((col_lower[k] for k in ("epoch", "step", "iteration", "iter") if k in col_lower), None)

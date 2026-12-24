@@ -56,6 +56,14 @@ def _rows_to_content(
     )
 
 
+def _looks_like_number(s: str) -> bool:
+    try:
+        float(s.strip())
+        return True
+    except ValueError:
+        return False
+
+
 class CSVAdapter(DataAdapter):
     name = "csv"
     extensions = (".csv",)
@@ -63,12 +71,45 @@ class CSVAdapter(DataAdapter):
 
     def load(self, path: Path, **options: Any) -> DatasetContent:
         delimiter = options.get("delimiter", self.delimiter)
+        comment_lines: list[str] = []
+        data_lines: list[str] = []
+
         with path.open("r", encoding="utf-8-sig", newline="") as f:
-            reader = csv.reader(f, delimiter=delimiter)
-            try:
-                headers = next(reader)
-            except StopIteration:
-                return DatasetContent(columns={}, format=self.name, source_path=str(path))
+            for raw_line in f:
+                stripped = raw_line.strip()
+                if not stripped:
+                    continue
+                if stripped.startswith("#"):
+                    if not data_lines:
+                        comment_lines.append(stripped.lstrip("#").strip())
+                    continue
+                data_lines.append(raw_line)
+
+        if not data_lines:
+            return DatasetContent(columns={}, format=self.name, source_path=str(path))
+
+        # Inspect first non-comment row to see if it's a normal header or already numeric data
+        first_row = next(csv.reader([data_lines[0]], delimiter=delimiter))
+        first_row_looks_numeric = bool(first_row) and all(
+            _looks_like_number(cell) for cell in first_row if cell.strip() != ""
+        )
+
+        headers: list[str] | None = None
+        if first_row_looks_numeric and comment_lines:
+            # Find a commented header line matching the data column count (e.g. EuRoC / INSLIB CSVs:
+            # `# t_us, gyr_frd_x [rad/s], ...` followed by `# description comment`)
+            n_cols = len(first_row)
+            for cl in comment_lines:
+                cand = [c.strip() for c in next(csv.reader([cl], delimiter=delimiter))]
+                if len(cand) == n_cols:
+                    headers = cand
+                    break
+
+        if headers is not None:
+            rows = [r for r in csv.reader(data_lines, delimiter=delimiter) if r]
+        else:
+            reader = csv.reader(data_lines, delimiter=delimiter)
+            headers = [h.strip() for h in next(reader)]
             rows = [r for r in reader if r]
 
         # Fast-path numeric conversion for large pure-numeric CSVs (>10k rows)

@@ -24,6 +24,18 @@ def test_suggest_timeseries_and_learning_curve(tmp_path: Path):
     assert s_ts["suggestions"][0]["plot_type"] == "synced_timeseries"
     assert "timestamp" in s_ts["suggestions"][0]["reason"].lower()
 
+    # Wide 7-channel IMU CSV with commented header & t_us must pick synced_timeseries #1 (NOT AnchorMap!)
+    imu7 = tmp_path / "imu7.csv"
+    imu7.write_text(
+        "# t_us, gyr_x [rad/s], gyr_y [rad/s], gyr_z [rad/s], acc_x [m/s^2], acc_y [m/s^2], acc_z [m/s^2], temp [degC]\n"
+        "# metadata comment\n"
+        + "\n".join(f"{1000*i},0.01,0.02,0.03,0.1,0.2,-9.8,25.0" for i in range(20))
+        + "\n"
+    )
+    s_imu7 = suggest_plots(dm.register_file(imu7))
+    assert s_imu7["suggestions"][0]["plot_type"] == "synced_timeseries"
+    assert s_imu7["suggestions"][0]["spec"]["x"] == "t_us"
+
     lc_f = tmp_path / "train.csv"
     lc_f.write_text("epoch,experiment,seed,train_loss\n1,A,0,2.5\n2,A,0,0.4\n1,B,0,2.2\n2,B,0,0.3\n")
     s_lc = suggest_plots(dm.register_file(lc_f))
