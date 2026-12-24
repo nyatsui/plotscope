@@ -68,16 +68,18 @@ See [deploy/plotscope.service](deploy/plotscope.service) for a ready-to-use `sys
 
 ## Neovim Setup (`lazy.nvim`)
 
+No absolute paths required — `plotscope` automatically resolves its own `.venv/bin/plotscope` (or falls back to `plotscope` on `$PATH`):
+
 ```lua
 {
-  dir = "/path/to/plotscope",
+  "nyatsui/plotscope",
+  build = "./scripts/install_remote.sh",
   config = function()
     require("plotscope").setup({
       auto_start = true,
       host = "127.0.0.1",
       port = 8765,
       detach_on_exit = true,
-      cli_cmd = "/path/to/plotscope/.venv/bin/plotscope",
     })
   end,
 }

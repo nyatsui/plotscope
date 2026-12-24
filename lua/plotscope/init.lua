@@ -11,11 +11,27 @@ M.config = {
   port = 8765,
   token = nil,
   detach_on_exit = true, -- Keep server and dashboards alive after quitting Neovim
-  cli_cmd = "plotscope",
+  cli_cmd = nil,         -- Auto-detected: <plugin>/.venv/bin/plotscope -> PATH "plotscope"
   copy_url_on_ssh = true,
 }
 
 M._server_pid = nil
+
+function M.resolve_cli_cmd()
+  if M.config.cli_cmd and M.config.cli_cmd ~= "" then
+    return M.config.cli_cmd
+  end
+  -- Resolve <plugin_root>/.venv/bin/plotscope relative to this module (no hardcoded paths)
+  local src = debug.getinfo(1, "S").source
+  if src and src:sub(1, 1) == "@" then
+    local plugin_root = vim.fn.fnamemodify(src:sub(2), ":p:h:h:h")
+    local venv_bin = plugin_root .. "/.venv/bin/plotscope"
+    if vim.fn.executable(venv_bin) == 1 then
+      return venv_bin
+    end
+  end
+  return "plotscope"
+end
 
 local function notify(msg, level)
   vim.schedule(function()
@@ -87,7 +103,7 @@ function M.start(opts, cb)
     end
 
     local cmd = {
-      M.config.cli_cmd,
+      M.resolve_cli_cmd(),
       "serve",
       "--root",
       root,

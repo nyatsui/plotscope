@@ -53,8 +53,10 @@ for _, name in ipairs(expected) do
   assert(cmds[name] ~= nil, "Missing Neovim command: " .. name)
 end
 
--- 2. Verify SSH detection
+-- 2. Verify SSH detection & automatic plugin-relative CLI resolution (no hardcoded path)
 assert(viz.is_ssh() == true, "Expected SSH_CONNECTION to be detected")
+local resolved_cli = viz.resolve_cli_cmd()
+assert(resolved_cli:match("plotscope$"), "Expected resolved CLI ending with plotscope, got: " .. tostring(resolved_cli))
 
 -- 3. Verify non-blocking HTTP plot creation & selection query against live server
 local done = false
