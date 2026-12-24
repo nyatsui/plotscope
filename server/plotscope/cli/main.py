@@ -432,14 +432,20 @@ def cmd_export(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    # Allow --server, --token, and --json both BEFORE and AFTER any subcommand
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--server", default=argparse.SUPPRESS, help="Server base URL (default: auto-discover or http://127.0.0.1:8765)")
+    common.add_argument("--token", default=argparse.SUPPRESS, help="Bearer token if server auth is enabled")
+    common.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="Emit machine-readable JSON output")
+
     p = argparse.ArgumentParser(prog="plotscope", description="Lightweight interactive research visualization CLI")
     p.add_argument("--server", default=None, help="Server base URL (default: auto-discover or http://127.0.0.1:8765)")
     p.add_argument("--token", default=None, help="Bearer token if server auth is enabled")
-    p.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
+    p.add_argument("--json", action="store_true", default=False, help="Emit machine-readable JSON output")
 
     sub = p.add_subparsers(dest="command", required=True)
 
-    sp = sub.add_parser("serve", help="Start the visualization server")
+    sp = sub.add_parser("serve", parents=[common], help="Start the visualization server")
     sp.add_argument("--root", action="append", help="Workspace root directory (repeatable; default: cwd)")
     sp.add_argument("--host", default="127.0.0.1")
     sp.add_argument("--port", type=int, default=8765)
@@ -451,18 +457,18 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--log-level", default="info")
     sp.set_defaults(func=cmd_serve)
 
-    sp = sub.add_parser("status", help="Check server health")
+    sp = sub.add_parser("status", parents=[common], help="Check server health")
     sp.set_defaults(func=cmd_status)
 
-    sp = sub.add_parser("inspect", help="Inspect dataset schema and statistical summary")
+    sp = sub.add_parser("inspect", parents=[common], help="Inspect dataset schema and statistical summary")
     sp.add_argument("path")
     sp.set_defaults(func=cmd_inspect)
 
-    sp = sub.add_parser("suggest", help="Get Auto Mode plot suggestions for a dataset")
+    sp = sub.add_parser("suggest", parents=[common], help="Get Auto Mode plot suggestions for a dataset")
     sp.add_argument("path")
     sp.set_defaults(func=cmd_suggest)
 
-    sp = sub.add_parser("open", help="Register dataset, create suggested plot, and open/print URL")
+    sp = sub.add_parser("open", parents=[common], help="Register dataset, create suggested plot, and open/print URL")
     sp.add_argument("path")
     sp.add_argument("--plot-type", default=None)
     sp.add_argument("--plot-id", default=None)
@@ -470,25 +476,25 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-browser", action="store_true")
     sp.set_defaults(func=cmd_open)
 
-    sp = sub.add_parser("plot", help="Create a plot from a PlotSpec JSON file")
+    sp = sub.add_parser("plot", parents=[common], help="Create a plot from a PlotSpec JSON file")
     sp.add_argument("--spec", required=True)
     sp.set_defaults(func=cmd_plot)
 
-    sp = sub.add_parser("dashboard", help="Create a dashboard from a DashboardSpec JSON file")
+    sp = sub.add_parser("dashboard", parents=[common], help="Create a dashboard from a DashboardSpec JSON file")
     sp.add_argument("--spec", required=True)
     sp.set_defaults(func=cmd_dashboard)
 
-    sp = sub.add_parser("list", help="List datasets, plots, and dashboards")
+    sp = sub.add_parser("list", parents=[common], help="List datasets, plots, and dashboards")
     sp.add_argument("--kind", choices=["all", "datasets", "plots", "dashboards"], default="all")
     sp.set_defaults(func=cmd_list)
 
-    sp = sub.add_parser("selection", help="Fetch current selection (and optionally original raw rows)")
+    sp = sub.add_parser("selection", parents=[common], help="Fetch current selection (and optionally original raw rows)")
     sp.add_argument("--plot-id", required=True)
     sp.add_argument("--with-data", action="store_true")
     sp.add_argument("--limit", type=int, default=200)
     sp.set_defaults(func=cmd_selection)
 
-    sp = sub.add_parser("annotate", help="Add an annotation to a plot")
+    sp = sub.add_parser("annotate", parents=[common], help="Add an annotation to a plot")
     sp.add_argument("--plot-id", required=True)
     sp.add_argument("--text", required=True)
     sp.add_argument("--kind", choices=["point", "text", "vline", "hline", "region"], default="point")
@@ -500,7 +506,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--author", default="cli")
     sp.set_defaults(func=cmd_annotate)
 
-    sp = sub.add_parser("export", help="Export plot or dashboard to PNG, SVG, or JSON")
+    sp = sub.add_parser("export", parents=[common], help="Export plot or dashboard to PNG, SVG, or JSON")
     sp.add_argument("--plot-id", default=None)
     sp.add_argument("--dashboard-id", default=None)
     sp.add_argument("--mode", choices=["reproducible_spec", "live_view", "dashboard_screenshot"], default="reproducible_spec")

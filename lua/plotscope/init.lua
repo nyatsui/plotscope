@@ -164,6 +164,22 @@ function M.stop(cb)
   end)
 end
 
+local function wait_until_ready(attempts_left, fn)
+  M.status(function(err, _)
+    if not err then
+      fn()
+      return
+    end
+    if attempts_left <= 0 then
+      notify("Server started but did not become ready in time. Check .plotscope/server.log", vim.log.levels.ERROR)
+      return
+    end
+    vim.defer_fn(function()
+      wait_until_ready(attempts_left - 1, fn)
+    end, 250)
+  end)
+end
+
 local function ensure_running(fn)
   M.status(function(err, _)
     if not err then
@@ -176,7 +192,10 @@ local function ensure_running(fn)
           notify("Auto-start failed: " .. start_err, vim.log.levels.ERROR)
           return
         end
-        vim.defer_fn(fn, 400)
+        -- Poll /api/v1/health up to 6 seconds so cold-start uvicorn finishes binding
+        vim.defer_fn(function()
+          wait_until_ready(24, fn)
+        end, 250)
       end)
     else
       notify("Server is not running. Run :VizStart first.", vim.log.levels.ERROR)

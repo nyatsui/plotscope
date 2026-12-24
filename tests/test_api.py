@@ -115,7 +115,7 @@ def test_cli_offline_inspect_suggest_and_ssh_detection(tmp_path: Path, monkeypat
     csv_f = tmp_path / "metrics.csv"
     csv_f.write_text("epoch,train_loss,val_loss\n1,1.5,1.6\n2,0.8,0.9\n")
 
-    # Offline inspect & suggest with --json (no server running)
+    # Offline inspect & suggest with --json BOTH before and after subcommand
     r_ins = subprocess.run(
         [sys.executable, "-m", "plotscope.cli.main", "--server", "http://127.0.0.1:19999", "--json", "inspect", str(csv_f)],
         capture_output=True, text=True, check=True,
@@ -123,8 +123,14 @@ def test_cli_offline_inspect_suggest_and_ssh_detection(tmp_path: Path, monkeypat
     ins_data = json.loads(r_ins.stdout)
     assert ins_data["schema"]["row_count"] == 2
 
+    r_ins_after = subprocess.run(
+        [sys.executable, "-m", "plotscope.cli.main", "inspect", str(csv_f), "--server", "http://127.0.0.1:19999", "--json"],
+        capture_output=True, text=True, check=True,
+    )
+    assert json.loads(r_ins_after.stdout)["schema"]["row_count"] == 2
+
     r_sug = subprocess.run(
-        [sys.executable, "-m", "plotscope.cli.main", "--server", "http://127.0.0.1:19999", "--json", "suggest", str(csv_f)],
+        [sys.executable, "-m", "plotscope.cli.main", "suggest", str(csv_f), "--server", "http://127.0.0.1:19999", "--json"],
         capture_output=True, text=True, check=True,
     )
     sug_data = json.loads(r_sug.stdout)
