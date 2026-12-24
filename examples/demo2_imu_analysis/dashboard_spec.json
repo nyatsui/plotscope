@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "dashboard_id": "demo2-imu-dashboard",
+  "title": "Demo 2: IMU Odometry & Synchronized Multi-Rate Analysis",
+  "description": "Synchronized 20 Hz trajectory/error and 100 Hz IMU sensor dashboard",
+  "plots": [
+    {
+      "schema_version": 1,
+      "plot_id": "imu-traj-2d",
+      "type": "trajectory_2d",
+      "title": "GT vs Estimated 2D Trajectory",
+      "series": [
+        {
+          "name": "Ground Truth",
+          "source": "examples/demo2_imu_analysis/gt_trajectory.csv",
+          "x": "x",
+          "y": "y",
+          "timestamp_col": "timestamp",
+          "line_style": {
+            "color": "#22c55e",
+            "width": 2.6
+          }
+        },
+        {
+          "name": "EKF Estimate",
+          "source": "examples/demo2_imu_analysis/est_trajectory.csv",
+          "x": "x",
+          "y": "y",
+          "timestamp_col": "timestamp",
+          "line_style": {
+            "color": "#ef4444",
+            "dash": "dash",
+            "width": 2.2
+          }
+        }
+      ],
+      "unit": {
+        "x": "m",
+        "y": "m"
+      },
+      "interaction": {
+        "sync_group": "imu-sync"
+      }
+    },
+    {
+      "schema_version": 1,
+      "plot_id": "imu-pos-error",
+      "source": "examples/demo2_imu_analysis/est_trajectory.csv",
+      "type": "synced_timeseries",
+      "title": "Position Error (20 Hz)",
+      "x": "timestamp",
+      "y": "pos_error",
+      "timestamp_col": "timestamp",
+      "annotation": [
+        {
+          "kind": "region",
+          "x0": 18.0,
+          "x1": 24.0,
+          "text": "Drift Anomaly",
+          "color": "#ef4444",
+          "author": "demo"
+        }
+      ],
+      "interaction": {
+        "sync_group": "imu-sync"
+      }
+    },
+    {
+      "schema_version": 1,
+      "plot_id": "imu-accel",
+      "source": "examples/demo2_imu_analysis/imu_sensors.csv",
+      "type": "synced_timeseries",
+      "title": "Accelerometer 3-Axis (100 Hz)",
+      "x": "timestamp",
+      "y": [
+        "accel_x",
+        "accel_y",
+        "accel_z"
+      ],
+      "axis_label": {
+        "y": "Acceleration [m/s^2]"
+      },
+      "timestamp_col": "timestamp",
+      "interaction": {
+        "sync_group": "imu-sync"
+      }
+    },
+    {
+      "schema_version": 1,
+      "plot_id": "imu-gyro",
+      "source": "examples/demo2_imu_analysis/imu_sensors.csv",
+      "type": "synced_timeseries",
+      "title": "Gyroscope 3-Axis (100 Hz)",
+      "x": "timestamp",
+      "y": [
+        "gyro_x",
+        "gyro_y",
+        "gyro_z"
+      ],
+      "axis_label": {
+        "y": "Angular Velocity [rad/s]"
+      },
+      "timestamp_col": "timestamp",
+      "interaction": {
+        "sync_group": "imu-sync"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "tab_id": "overview",
+      "title": "Trajectory & IMU",
+      "columns": 12,
+      "items": [
+        {
+          "plot_id": "imu-traj-2d",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 2
+        },
+        {
+          "plot_id": "imu-pos-error",
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 1
+        },
+        {
+          "plot_id": "imu-accel",
+          "x": 6,
+          "y": 1,
+          "w": 6,
+          "h": 1
+        },
+        {
+          "plot_id": "imu-gyro",
+          "x": 0,
+          "y": 2,
+          "w": 12,
+          "h": 1
+        }
+      ]
+    }
+  ],
+  "sync_groups": [
+    {
+      "group_id": "imu-sync",
+      "mode": [
+        "timestamp",
+        "viewport",
+        "selection",
+        "cursor"
+      ],
+      "plot_ids": [
+        "imu-traj-2d",
+        "imu-pos-error",
+        "imu-accel",
+        "imu-gyro"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "plot_id": "demo3-embedding-anchormap",
+  "source": "examples/demo3_feature_embedding/features_combined.npz",
+  "transform": {
+    "type": "anchormap",
+    "columns": "features",
+    "n_components": 2,
+    "preset": "default",
+    "random_state": 42
+  },
+  "type": "embedding",
+  "title": "Demo 3: 32D Feature Embedding — AnchorMap (Local + Global Layout)",
+  "x": "anchormap_0",
+  "y": "anchormap_1",
+  "color": "label",
+  "interaction": {
+    "dragmode": "lasso"
+  }
+}

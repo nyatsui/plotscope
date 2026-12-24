@@ -1,0 +1,19 @@
+model,family,precision,params_m [M],latency_ms [ms],memory_mb [MB],accuracy_pct [%]
+MobileNetV3-Small-INT8,MobileNet,INT8,2.5,1.8,12.0,67.4
+MobileNetV3-Large-INT8,MobileNet,INT8,5.4,3.1,21.0,74.8
+MobileNetV3-Large-FP16,MobileNet,FP16,5.4,4.6,36.0,75.5
+EfficientNet-B0-INT8,EfficientNet,INT8,5.3,3.9,26.0,76.9
+EfficientNet-B0-FP16,EfficientNet,FP16,5.3,6.2,44.0,77.6
+EfficientNet-B2-FP16,EfficientNet,FP16,9.1,10.5,68.0,80.1
+ResNet-18-FP32,ResNet,FP32,11.7,8.9,92.0,69.8
+ResNet-50-INT8,ResNet,INT8,25.6,7.4,78.0,76.1
+ResNet-50-FP32,ResNet,FP32,25.6,18.2,210.0,76.6
+ConvNeXt-Tiny-INT8,ConvNeXt,INT8,28.6,8.8,86.0,81.6
+ConvNeXt-Tiny-FP16,ConvNeXt,FP16,28.6,13.4,152.0,82.1
+ConvNeXt-Small-FP16,ConvNeXt,FP16,50.2,22.8,248.0,83.2
+ViT-Tiny-INT8,ViT,INT8,5.7,4.3,30.0,74.1
+ViT-Small-FP16,ViT,FP16,22.1,11.9,135.0,80.8
+ViT-Base-FP16,ViT,FP16,86.6,29.5,390.0,84.4
+ViT-Base-FP32,ViT,FP32,86.6,54.0,740.0,84.5
+Swin-Tiny-INT8,Swin,INT8,28.3,9.6,94.0,81.2
+Swin-Base-FP16,Swin,FP16,87.8,34.0,420.0,83.9

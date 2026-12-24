@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "plot_id": "demo4-dnn-pareto",
+  "source": "examples/demo4_dnn_optimization/dnn_benchmarks.csv",
+  "type": "pareto_front",
+  "title": "Demo 4: DNN Optimization \u2014 Accuracy vs Latency Pareto Front (Size = Memory MB)",
+  "x": "latency_ms",
+  "y": "accuracy_pct",
+  "color": "family",
+  "size": "memory_mb",
+  "pareto_objectives": {
+    "x": "min",
+    "y": "max"
+  },
+  "axis_label": {
+    "x": "Inference Latency",
+    "y": "Top-1 Accuracy"
+  }
+}

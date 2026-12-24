@@ -1,0 +1,30 @@
+# Systemd user service template for running PlotScope persistently on remote Linux.
+#
+# Install:
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/plotscope.service ~/.config/systemd/user/plotscope.service
+#   # Edit WorkingDirectory, ExecStart (--root / --host / --token) to match your environment
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now plotscope
+#   systemctl --user status plotscope
+#   journalctl --user -u plotscope -f
+
+[Unit]
+Description=PlotScope Interactive Visualization Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/workspace/plotscope
+# For SSH port-forwarding only, change --host to 127.0.0.1.
+# For corporate LAN direct IP access, keep --host 0.0.0.0 and set PLOTSCOPE_TOKEN (or add --allow-unauthenticated).
+Environment=PLOTSCOPE_TOKEN=change-me-to-a-strong-token
+ExecStart=%h/workspace/plotscope/.venv/bin/plotscope serve \
+  --root %h/workspace \
+  --host 0.0.0.0 \
+  --port 8765
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

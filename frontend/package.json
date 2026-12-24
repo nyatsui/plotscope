@@ -1,0 +1,13 @@
+{
+  "name": "plotscope-frontend",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Offline-capable lightweight web UI for plotscope",
+  "license": "MIT",
+  "dependencies": {
+    "plotly.js-dist-min": "^2.35.2"
+  },
+  "scripts": {
+    "vendor": "mkdir -p vendor && cp node_modules/plotly.js-dist-min/plotly.min.js vendor/plotly.min.js"
+  }
+}

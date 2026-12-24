@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://plotscope.local/schemas/plot_spec.v1.json",
+  "title": "PlotScope PlotSpec v1",
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1, "default": 1 },
+    "plot_id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,128}$" },
+    "dataset_id": { "type": ["string", "null"] },
+    "source": { "type": ["string", "null"] },
+    "title": { "type": "string" },
+    "type": {
+      "type": "string",
+      "enum": [
+        "line", "scatter", "bar", "histogram", "box", "violin", "heatmap",
+        "error_band", "table", "trajectory_2d", "trajectory_3d", "scatter_3d",
+        "synced_timeseries", "correlation_matrix", "confusion_matrix",
+        "pareto_front", "learning_curve", "embedding"
+      ]
+    },
+    "x": { "type": ["string", "null"] },
+    "y": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ]
+    },
+    "z": { "type": ["string", "null"] },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "dataset_id": { "type": ["string", "null"] },
+          "source": { "type": ["string", "null"] },
+          "x": { "type": ["string", "null"] },
+          "y": { "type": ["string", "null"] },
+          "z": { "type": ["string", "null"] },
+          "color": { "type": ["string", "null"] },
+          "error_y": { "type": ["string", "null"] },
+          "timestamp_col": { "type": ["string", "null"] },
+          "marker": { "type": "object" },
+          "line_style": { "type": "object" },
+          "filter": { "type": "array" },
+          "transform": {}
+        }
+      }
+    },
+    "color": { "type": ["string", "null"] },
+    "group": { "type": ["string", "null"] },
+    "size": { "type": ["string", "number", "null"] },
+    "error_y": { "type": ["string", "null"] },
+    "lower_y": { "type": ["string", "null"] },
+    "upper_y": { "type": ["string", "null"] },
+    "timestamp_col": { "type": ["string", "null"] },
+    "marker": { "type": "object" },
+    "line_style": { "type": "object" },
+    "axis_label": { "type": "object" },
+    "unit": { "type": "object" },
+    "axis_scale": { "type": "object" },
+    "axis_range": { "type": "object" },
+    "legend": { "type": "object" },
+    "transform": {},
+    "filter": { "type": "array" },
+    "annotation": { "type": "array" },
+    "interaction": { "type": "object" },
+    "export": { "type": "object" },
+    "view_state": { "type": ["object", "null"] },
+    "pareto_objectives": { "type": "object" },
+    "backend_options": { "type": "object" }
+  }
+}

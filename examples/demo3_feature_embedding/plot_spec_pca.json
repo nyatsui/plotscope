@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "plot_id": "demo3-embedding-pca",
+  "source": "examples/demo3_feature_embedding/features_combined.npz",
+  "transform": {
+    "type": "pca",
+    "columns": "features",
+    "n_components": 2,
+    "random_state": 42
+  },
+  "type": "embedding",
+  "title": "Demo 3: 32D Feature Embedding \u2014 PCA (Lasso Enabled)",
+  "x": "pca_0",
+  "y": "pca_1",
+  "color": "label",
+  "interaction": {
+    "dragmode": "lasso"
+  }
+}

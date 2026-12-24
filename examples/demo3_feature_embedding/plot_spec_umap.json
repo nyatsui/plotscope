@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "plot_id": "demo3-embedding-umap",
+  "source": "examples/demo3_feature_embedding/domain_source.npz",
+  "series": [
+    {
+      "name": "source_sim",
+      "source": "examples/demo3_feature_embedding/domain_source.npz"
+    },
+    {
+      "name": "target_real",
+      "source": "examples/demo3_feature_embedding/domain_target.npz"
+    }
+  ],
+  "transform": {
+    "type": "umap",
+    "columns": "features",
+    "n_components": 2,
+    "n_neighbors": 15,
+    "random_state": 42
+  },
+  "type": "embedding",
+  "title": "Demo 3: Joint Multi-Dataset UMAP Embedding (Source vs Target)",
+  "x": "umap_0",
+  "y": "umap_1",
+  "color": "label",
+  "interaction": {
+    "dragmode": "lasso"
+  }
+}

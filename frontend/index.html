@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlotScope — Interactive Scientific Visualization</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2338bdf8'/></svg>" />
+  <link rel="stylesheet" href="/static/src/styles.css" />
+  <!-- Locally vendored Plotly.js: 100% offline, zero CDN requests -->
+  <script src="/static/vendor/plotly.min.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">PlotScope</span>
+        <span id="ws-badge" class="badge badge-warn">WS: connecting</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-mode-plot" class="btn btn-sm active">Plot View</button>
+        <button id="btn-mode-dash" class="btn btn-sm">Dashboard View</button>
+        <span class="sep"></span>
+        <button id="btn-export-png" class="btn btn-sm" title="Export PNG">Export PNG</button>
+        <button id="btn-export-svg" class="btn btn-sm" title="Export SVG">Export SVG</button>
+        <button id="btn-export-spec" class="btn btn-sm" title="Save Reproducible JSON Spec">Save Spec</button>
+        <span class="sep"></span>
+        <button id="btn-toggle-builder" class="btn btn-sm btn-primary">+ New / Edit Plot</button>
+        <button id="btn-theme" class="btn btn-sm" title="Toggle Dark/Light Theme">Theme</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar">
+        <section class="side-section">
+          <div class="side-header">
+            <h3>Dashboards</h3>
+            <button id="btn-refresh" class="btn-icon" title="Refresh">&#8635;</button>
+          </div>
+          <ul id="list-dashboards" class="nav-list"></ul>
+        </section>
+
+        <section class="side-section">
+          <div class="side-header">
+            <h3>Plots</h3>
+          </div>
+          <ul id="list-plots" class="nav-list"></ul>
+        </section>
+
+        <section class="side-section">
+          <div class="side-header">
+            <h3>Datasets</h3>
+          </div>
+          <ul id="list-datasets" class="nav-list"></ul>
+        </section>
+
+        <section class="side-section">
+          <div class="side-header">
+            <h3>Workspace Files</h3>
+          </div>
+          <ul id="list-files" class="nav-list file-list"></ul>
+        </section>
+      </aside>
+
+      <main class="main-stage">
+        <!-- Single Plot View -->
+        <div id="view-plot" class="stage-view">
+          <div class="plot-toolbar">
+            <div class="toolbar-group toolbar-title-col">
+              <div class="toolbar-title-row">
+                <strong id="active-plot-title">Select a plot or workspace file</strong>
+                <span id="active-plot-meta" class="muted"></span>
+              </div>
+              <div id="active-plot-source" class="source-path-bar hidden" title="Click to copy file path"></div>
+            </div>
+            <div class="toolbar-group">
+              <label class="inline-label" id="wrap-color-col">Color/Group:
+                <select id="sel-color-col" title="Color or group points by column (e.g. class label)">
+                  <option value="">(none)</option>
+                </select>
+              </label>
+              <label class="inline-label">Tool:
+                <select id="sel-dragmode">
+                  <option value="zoom">Zoom</option>
+                  <option value="pan">Pan</option>
+                  <option value="select">Box Select</option>
+                  <option value="lasso">Lasso Select</option>
+                </select>
+              </label>
+              <button id="btn-edit-params" class="btn btn-xs" title="Tune PCA / t-SNE / UMAP / AnchorMap parameters">Params</button>
+              <button id="btn-log-y" class="btn btn-xs">Log Y</button>
+              <button id="btn-reset-zoom" class="btn btn-xs">Reset</button>
+              <button id="btn-add-ann" class="btn btn-xs">+ Annotate</button>
+            </div>
+          </div>
+
+          <div class="plot-canvas-wrap">
+            <div id="single-plot-canvas" class="plot-canvas"></div>
+            <div id="empty-state" class="empty-state">
+              <h2>PlotScope</h2>
+              <p>Click a workspace file on the left for <strong>Auto Mode</strong> suggestions, open an existing plot/dashboard, or create one from the CLI, Python, Neovim, or an AI agent.</p>
+            </div>
+          </div>
+
+          <!-- Selection & Raw Drill-Down Drawer -->
+          <div id="selection-drawer" class="selection-drawer hidden">
+            <div class="drawer-header">
+              <div>
+                <strong>Selection</strong>
+                <span id="selection-summary" class="muted"></span>
+              </div>
+              <div class="toolbar-group">
+                <button id="btn-drilldown-plot" class="btn btn-xs btn-primary">Plot Selected Raw Data</button>
+                <button id="btn-clear-selection" class="btn btn-xs">Clear</button>
+              </div>
+            </div>
+            <div id="selection-table-wrap" class="selection-table-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="stage-view hidden">
+          <div class="plot-toolbar">
+            <div class="toolbar-group">
+              <strong id="dash-title">No Dashboard Selected</strong>
+              <div id="dash-tabs" class="tab-bar"></div>
+            </div>
+            <div class="toolbar-group">
+              <span id="dash-sync-status" class="badge badge-info">Sync: ready</span>
+              <button id="btn-dash-export-png" class="btn btn-xs btn-primary">Dashboard PNG</button>
+            </div>
+          </div>
+          <div id="dashboard-grid" class="dashboard-grid"></div>
+        </div>
+      </main>
+
+      <!-- Right Inspector: Auto Suggestions / Manual Builder / Params / Annotations -->
+      <aside class="inspector hidden" id="inspector">
+        <div class="inspector-tabs">
+          <button class="ins-tab active" data-tab="suggest">Auto</button>
+          <button class="ins-tab" data-tab="params">Params</button>
+          <button class="ins-tab" data-tab="builder">Builder</button>
+          <button class="ins-tab" data-tab="annotate">Notes</button>
+          <button id="btn-close-inspector" class="btn-icon">&times;</button>
+        </div>
+
+        <div id="ins-suggest" class="ins-panel">
+          <p class="muted small">Inspect a dataset to view heuristic plot candidates with reasoning.</p>
+          <div id="schema-box" class="schema-box"></div>
+          <div id="suggestions-list" class="suggestions-list"></div>
+        </div>
+
+        <div id="ins-params" class="ins-panel hidden">
+          <p class="muted small">Live-tune embedding method, hyperparameters, dimensions, and color grouping on the active plot.</p>
+          <form id="params-form" class="builder-form">
+            <label>Color / Group By Column
+              <select id="p-color"><option value="">(none)</option></select>
+            </label>
+            <div class="row-2">
+              <label>Reduction Method
+                <select id="p-method">
+                  <option value="anchormap">AnchorMap</option>
+                  <option value="pca">PCA</option>
+                  <option value="tsne">t-SNE</option>
+                  <option value="umap">UMAP</option>
+                </select>
+              </label>
+              <label>Dimensions
+                <select id="p-ncomp">
+                  <option value="2">2D</option>
+                  <option value="3">3D</option>
+                </select>
+              </label>
+            </div>
+
+            <!-- AnchorMap params -->
+            <div id="pg-anchormap" class="param-group">
+              <div class="row-2">
+                <label>Preset
+                  <select id="p-am-preset">
+                    <option value="default">default (local+global)</option>
+                    <option value="global">global (strong macro)</option>
+                    <option value="local">local (t-SNE like)</option>
+                  </select>
+                </label>
+                <label>Global Target
+                  <select id="p-am-gtarget">
+                    <option value="test">test (auto-select)</option>
+                    <option value="auto">auto</option>
+                    <option value="euclidean">euclidean</option>
+                    <option value="geodesic">geodesic</option>
+                  </select>
+                </label>
+              </div>
+              <div class="row-2">
+                <label>Perplexity <input id="p-am-perp" type="number" step="1" min="2" placeholder="30" /></label>
+                <label>n_neighbors <input id="p-am-nn" type="number" step="1" min="2" placeholder="90" /></label>
+              </div>
+              <div class="row-2">
+                <label>local_neighbors <input id="p-am-lnn" type="number" step="1" min="2" placeholder="15" /></label>
+                <label>local_mix <input id="p-am-lmix" type="number" step="0.05" min="0" max="1" placeholder="0.5" /></label>
+              </div>
+              <div class="row-2">
+                <label>n_iter <input id="p-am-iter" type="number" step="50" min="50" placeholder="750" /></label>
+                <label>global_weight <input id="p-am-gw" type="number" step="0.5" min="0" placeholder="preset" /></label>
+              </div>
+            </div>
+
+            <!-- t-SNE params -->
+            <div id="pg-tsne" class="param-group hidden">
+              <div class="row-2">
+                <label>Perplexity <input id="p-tsne-perp" type="number" step="1" min="2" value="30" /></label>
+                <label>max_iter <input id="p-tsne-iter" type="number" step="50" min="250" value="500" /></label>
+              </div>
+              <div class="row-2">
+                <label>Learning Rate <input id="p-tsne-lr" type="text" value="auto" placeholder="auto or 200" /></label>
+                <label>Early Exagg. <input id="p-tsne-exag" type="number" step="1" min="1" value="12" /></label>
+              </div>
+              <label>Metric
+                <select id="p-tsne-metric">
+                  <option value="euclidean">euclidean</option>
+                  <option value="cosine">cosine</option>
+                  <option value="manhattan">manhattan</option>
+                </select>
+              </label>
+            </div>
+
+            <!-- UMAP params -->
+            <div id="pg-umap" class="param-group hidden">
+              <div class="row-2">
+                <label>n_neighbors <input id="p-umap-nn" type="number" step="1" min="2" value="15" /></label>
+                <label>min_dist <input id="p-umap-md" type="number" step="0.05" min="0" max="0.99" value="0.1" /></label>
+              </div>
+              <div class="row-2">
+                <label>spread <input id="p-umap-spread" type="number" step="0.1" min="0.1" value="1.0" /></label>
+                <label>Metric
+                  <select id="p-umap-metric">
+                    <option value="euclidean">euclidean</option>
+                    <option value="cosine">cosine</option>
+                    <option value="manhattan">manhattan</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <!-- PCA params -->
+            <div id="pg-pca" class="param-group hidden">
+              <label style="flex-direction:row;align-items:center;gap:6px;">
+                <input id="p-pca-whiten" type="checkbox" /> Whiten components
+              </label>
+            </div>
+
+            <div class="row-2">
+              <label>Random Seed <input id="p-seed" type="number" step="1" value="42" /></label>
+              <label>Marker Size <input id="p-msize" type="number" step="1" min="2" max="24" placeholder="auto" /></label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Apply &amp; Recompute</button>
+          </form>
+        </div>
+
+        <div id="ins-builder" class="ins-panel hidden">
+          <form id="builder-form" class="builder-form">
+            <label>Dataset
+              <select id="b-dataset"></select>
+            </label>
+            <label>Plot Type
+              <select id="b-type">
+                <option value="line">line</option>
+                <option value="scatter">scatter</option>
+                <option value="learning_curve">learning_curve</option>
+                <option value="synced_timeseries">synced_timeseries</option>
+                <option value="trajectory_2d">trajectory_2d</option>
+                <option value="trajectory_3d">trajectory_3d</option>
+                <option value="scatter_3d">scatter_3d</option>
+                <option value="embedding">embedding</option>
+                <option value="pareto_front">pareto_front</option>
+                <option value="bar">bar</option>
+                <option value="histogram">histogram</option>
+                <option value="box">box</option>
+                <option value="violin">violin</option>
+                <option value="heatmap">heatmap</option>
+                <option value="correlation_matrix">correlation_matrix</option>
+                <option value="confusion_matrix">confusion_matrix</option>
+                <option value="error_band">error_band</option>
+                <option value="table">table</option>
+              </select>
+            </label>
+            <label>Title <input id="b-title" type="text" placeholder="Plot title" /></label>
+            <label>X Column <select id="b-x"></select></label>
+            <label>Y Column(s) <select id="b-y" multiple size="4"></select></label>
+            <label>Z Column (3D/Heatmap) <select id="b-z"></select></label>
+            <label>Color Column <select id="b-color"></select></label>
+            <label>Group Column <select id="b-group"></select></label>
+            <div class="row-2">
+              <label>X Scale
+                <select id="b-xscale"><option value="linear">linear</option><option value="log">log</option></select>
+              </label>
+              <label>Y Scale
+                <select id="b-yscale"><option value="linear">linear</option><option value="log">log</option></select>
+              </label>
+            </div>
+            <label>Transform
+              <select id="b-transform">
+                <option value="">None</option>
+                <option value="anchormap">AnchorMap (2D)</option>
+                <option value="anchormap3d">AnchorMap (3D)</option>
+                <option value="pca">PCA (2D)</option>
+                <option value="pca3d">PCA (3D)</option>
+                <option value="tsne">t-SNE (2D)</option>
+                <option value="tsne3d">t-SNE (3D)</option>
+                <option value="umap">UMAP (2D)</option>
+                <option value="umap3d">UMAP (3D)</option>
+                <option value="moving_average">Moving Average (w=5)</option>
+                <option value="standardize">Standardize</option>
+                <option value="normalize">Normalize (min-max)</option>
+                <option value="fft">FFT Spectrum</option>
+                <option value="psd">PSD (Welch)</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Create Plot</button>
+          </form>
+        </div>
+
+        <div id="ins-annotate" class="ins-panel hidden">
+          <form id="ann-form" class="builder-form">
+            <label>Kind
+              <select id="a-kind">
+                <option value="point">Point Marker</option>
+                <option value="vline">Vertical Line (x)</option>
+                <option value="hline">Horizontal Line (y)</option>
+                <option value="region">Shaded X Region (x0..x1)</option>
+                <option value="text">Text Label</option>
+              </select>
+            </label>
+            <label>Text <input id="a-text" type="text" required placeholder="Anomaly / note" /></label>
+            <div class="row-2">
+              <label>X / X0 <input id="a-x" type="number" step="any" /></label>
+              <label>Y / X1 <input id="a-y" type="number" step="any" /></label>
+            </div>
+            <label>Color <input id="a-color" type="color" value="#f59e0b" /></label>
+            <button type="submit" class="btn btn-primary">Add Annotation</button>
+          </form>
+          <div id="ann-list" class="suggestions-list"></div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Token Authentication Modal (shown automatically on HTTP 401) -->
+    <div id="auth-modal" class="auth-modal hidden">
+      <div class="auth-card">
+        <h3>Access Token Required</h3>
+        <p class="muted small">This server is bound to a network address with token authentication enabled. Paste the token shown in the server terminal (or start with <code>--allow-unauthenticated</code> on a trusted LAN).</p>
+        <form id="auth-form" class="builder-form">
+          <input id="auth-token-input" type="password" placeholder="Paste access token..." required autocomplete="off" />
+          <div id="auth-error" class="small" style="color: var(--err);"></div>
+          <button type="submit" class="btn btn-primary">Connect</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/src/app.js"></script>
+</body>
+</html>
