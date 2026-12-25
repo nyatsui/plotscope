@@ -7,6 +7,15 @@ function M.is_ssh()
     or (vim.env.SSH_TTY and vim.env.SSH_TTY ~= "")
 end
 
+function M.is_headless_linux()
+  if vim.fn.has("mac") == 1 or vim.fn.has("win32") == 1 or vim.fn.has("wsl") == 1 then
+    return false
+  end
+  local disp = vim.env.DISPLAY
+  local wayland = vim.env.WAYLAND_DISPLAY
+  return (not disp or disp == "") and (not wayland or wayland == "")
+end
+
 function M.read_project_server(cwd)
   local path = (cwd or vim.fn.getcwd()) .. "/.plotscope/server.json"
   if vim.fn.filereadable(path) == 1 then
@@ -61,6 +70,13 @@ end
 function M.copy_to_clipboard(text)
   pcall(vim.fn.setreg, "+", text)
   pcall(vim.fn.setreg, '"', text)
+  -- Over SSH, also send OSC 52 so the URL reaches the local machine clipboard
+  if M.is_ssh() then
+    local ok, osc52 = pcall(require, "vim.ui.clipboard.osc52")
+    if ok and type(osc52.copy) == "function" then
+      pcall(osc52.copy("+"), { text })
+    end
+  end
 end
 
 return M

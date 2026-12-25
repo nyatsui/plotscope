@@ -702,7 +702,19 @@ const wsClient = new WSClient(
   async (msg) => {
     const ev = msg.event;
     const data = msg.data || {};
-    if (ev === "plot_created" || ev === "plot_deleted" || ev === "dashboard_created") {
+    if (ev === "plot_created") {
+      await refreshLists();
+      if (data.plot_id && !(state.mode === "plot" && state.activePlotId === data.plot_id)) {
+        await openPlot(data.plot_id);
+        showToast(`Opened plot: ${data.spec?.title || data.plot_id}`);
+      }
+    } else if (ev === "dashboard_created") {
+      await refreshLists();
+      if (data.dashboard_id && !(state.mode === "dashboard" && state.activeDashboardId === data.dashboard_id)) {
+        await openDashboard(data.dashboard_id);
+        showToast(`Opened dashboard: ${data.title || data.dashboard_id}`);
+      }
+    } else if (ev === "plot_deleted") {
       await refreshLists();
     } else if (ev === "plot_updated" || ev === "annotation_created") {
       if (state.mode === "plot" && state.activePlotId === data.plot_id) {

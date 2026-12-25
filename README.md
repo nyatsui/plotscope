@@ -36,6 +36,39 @@ ssh -N -L 8765:127.0.0.1:8765 remote-host
 # Open http://127.0.0.1:8765 in browser
 ```
 
+#### Remote SSH + Direct LAN IP (Simplest — Zero SSH Config / Zero Local Daemon)
+If your local browser can reach the remote host directly over LAN, set `lan = true` on the remote Neovim:
+```lua
+require("plotscope").setup({
+  lan = true,     -- binds 0.0.0.0, auto-detects LAN IP from SSH_CONNECTION, never launches remote browser
+  no_auth = true, -- optional on trusted LAN: fixed bookmarkable URL without token
+})
+```
+Open `http://<remote-ip>:8765` **once** in your local browser (URL is auto-copied via OSC 52 on first open). Every subsequent plot triggered from `luafx` / `:VizFile` / `coagent` **automatically appears in that open browser tab via WebSocket** — no SSH port forwarding and no local daemon required.
+
+#### Optional: Auto-Pop a New Local Browser Tab Over SSH
+If you also want remote Neovim to launch a new browser tab on your local machine automatically:
+
+1. Run the zero-dependency local browser bridge on your **local** machine:
+   ```bash
+   python3 scripts/local_browser_bridge.py --port 18765
+   ```
+2. Forward both ports in `~/.ssh/config`:
+   ```sshconfig
+   Host remote-host
+     LocalForward  8765  127.0.0.1:8765
+     RemoteForward 18765 127.0.0.1:18765
+   ```
+3. Point remote Neovim to the bridge (`local_opener_url` or `export PLOTSCOPE_LOCAL_OPENER=http://127.0.0.1:18765`):
+   ```lua
+   require("plotscope").setup({
+     open_browser = "auto",                  -- never opens remote browser over SSH (use false to disable everywhere)
+     local_opener_url = "http://127.0.0.1:18765",
+     -- browser_base_url = "http://<remote-ip>:8765", -- optional for LAN mode
+     -- ssh_open_cmd = { "lemonade", "open" },        -- alternative custom opener
+   })
+   ```
+
 ### 2. Corporate LAN Direct IP Mode (`--host 0.0.0.0`)
 ```bash
 # Auto-generated token (recommended; opens with /?token=<TOKEN> or browser token modal):

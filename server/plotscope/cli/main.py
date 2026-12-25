@@ -142,16 +142,29 @@ def cmd_serve(args: argparse.Namespace) -> int:
         allow_external_origins=list(args.allow_origin or []),
     )
     cfg.state_dir.mkdir(parents=True, exist_ok=True)
-    server_info = {
+    lan_url: str | None = None
+    if not cfg.is_loopback:
+        display_host = host if host not in ("0.0.0.0", "::") else _detect_lan_ip()
+        if display_host and display_host != "<remote-ip>":
+            lan_url = f"http://{display_host}:{port}"
+    server_info: dict[str, Any] = {
         "pid": os.getpid(),
         "host": host,
         "port": port,
         "url": cfg.base_url,
+        "lan_url": lan_url,
         "workspace_roots": [str(r) for r in roots],
         "auth_required": bool(token),
     }
+    if token:
+        server_info["token"] = token
     state_file = cfg.state_dir / "server.json"
     state_file.write_text(json.dumps(server_info, indent=2), encoding="utf-8")
+    if token:
+        try:
+            os.chmod(state_file, 0o600)
+        except OSError:
+            pass
 
     if args.daemon:
         cmd = [
